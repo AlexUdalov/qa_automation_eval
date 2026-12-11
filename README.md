@@ -54,6 +54,19 @@ SauceDemo ships demo accounts with deliberate bugs. [`known-defects.spec.ts`](te
 
 While a defect exists, its test is reported as an expected failure. Once it is fixed, the test turns red, which is the signal to drop the marker. Each one was checked to fail on the defect itself, not on its setup.
 
+#### Demo accounts
+
+Each account is used only where it tests something the others don't. Running every scenario under every account would multiply the suite without adding checks.
+
+| Account                   | Used | Why                                                                                                 |
+| ------------------------- | ---- | --------------------------------------------------------------------------------------------------- |
+| `standard_user`           | yes  | baseline user for Req01–Req04                                                                       |
+| `locked_out_user`         | yes  | rejected login (Req01)                                                                              |
+| `problem_user`            | yes  | known defects in add to cart and checkout                                                           |
+| `error_user`              | yes  | known defect in finishing an order                                                                  |
+| `performance_glitch_user` | no   | behaves like `standard_user`; its delay did not reproduce reliably, so a timing test would be flaky |
+| `visual_user`             | no   | differs only in appearance, which needs visual regression testing rather than functional assertions |
+
 ### Backend — PokeAPI
 
 [`pikachu.spec.ts`](tests/api/pikachu.spec.ts) maps one test to each statement of the scenario:
