@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Nightly: the suite targets live public services, so it is worth running
+    # even when nothing in this repository changes.
+    - cron: '0 4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -30,10 +34,6 @@ jobs:
     needs: static-checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [ui-chromium, ui-firefox, ui-webkit, api]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -41,16 +41,34 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Install browsers
-        if: matrix.project != 'api'
-        # Chromium is always needed: the auth `setup` project runs in it.
-        run: npx playwright install --with-deps chromium ${MATRIX_PROJECT#ui-}
-        env:
-          MATRIX_PROJECT: ${{ matrix.project }}
-      - run: npx playwright test --project=${{ matrix.project }}
+      - run: npx playwright install --with-deps
+      - run: npx playwright test
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report
           path: playwright-report/
           retention-days: 14
+      - uses: actions/upload-pages-artifact@v5
+        # A report of a failed run is the most useful one to publish.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        with:
+          path: playwright-report/
+
+  publish-report:
+    needs: playwright
+    if: ${{ !cancelled() && needs.playwright.result != 'skipped' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
