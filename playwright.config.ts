@@ -5,6 +5,8 @@ const uiBrowsers = [
   { name: 'ui-chromium', device: devices['Desktop Chrome'] },
   { name: 'ui-firefox', device: devices['Desktop Firefox'] },
   { name: 'ui-webkit', device: devices['Desktop Safari'] },
+  { name: 'ui-mobile-chrome', device: devices['Pixel 10'] },
+  { name: 'ui-mobile-safari', device: devices['iPhone 17'] },
 ] as const;
 
 export default defineConfig({
