@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test as base, type BrowserContextOptions } from '@playwright/test';
 import type { Product } from './data/products';
+import type { Credentials } from './data/users';
 import { CartPage } from './pages/cart.page';
 import {
   CheckoutCompletePage,
@@ -10,6 +11,7 @@ import {
 import { InventoryPage } from './pages/inventory.page';
 import { LoginPage } from './pages/login.page';
 import { ProductDetailsPage } from './pages/product-details.page';
+import { signedInAs } from './session';
 
 type StorageState = Exclude<BrowserContextOptions['storageState'], string | undefined>;
 
@@ -28,6 +30,11 @@ export const cartWith = (...products: Product[]): CartSeed => ({ products });
 
 interface UiOptions {
   cart: CartSeed;
+  /**
+   * Starts the test signed in as this user instead of the project's default session.
+   * Use this rather than overriding `storageState` directly, which would bypass cart seeding.
+   */
+  user: Credentials | undefined;
 }
 
 interface UiFixtures {
@@ -66,13 +73,15 @@ function withCart(state: StorageState, origin: string, { products }: CartSeed): 
 
 export const test = base.extend<UiOptions & UiFixtures>({
   cart: [cartWith(), { option: true }],
+  user: [undefined, { option: true }],
 
-  storageState: async ({ storageState, cart, baseURL }, use) => {
-    if (cart.products.length === 0 || storageState === undefined || baseURL === undefined) {
-      await use(storageState);
+  storageState: async ({ storageState, cart, user, baseURL }, use) => {
+    const session = user ? signedInAs(user) : storageState;
+    if (cart.products.length === 0 || session === undefined || baseURL === undefined) {
+      await use(session);
       return;
     }
-    const state = await loadStorageState(storageState);
+    const state = await loadStorageState(session);
     await use(withCart(state, new URL(baseURL).origin, cart));
   },
 
