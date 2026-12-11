@@ -53,11 +53,13 @@ test.describe('Req01 · Login', { tag: '@req01' }, () => {
   }
 
   test('anonymous visitor cannot open the catalog directly', async ({
+    page,
     loginPage,
     inventoryPage,
   }) => {
     await inventoryPage.goto();
 
+    await expect(page).toHaveURL('/');
     await expect(loginPage.error).toHaveText(
       `Epic sadface: You can only access '${InventoryPage.path}' when you are logged in.`,
     );

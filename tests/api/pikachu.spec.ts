@@ -21,6 +21,8 @@ test.describe('PokeAPI · Pikachu', { tag: '@api' }, () => {
     pokeApi,
   }) => {
     const { abilities } = await pokeApi.getPokemon('pikachu');
+    // Guards against a vacuous pass: the per-ability checks below would not run on an empty list.
+    expect(abilities).toHaveLength(2);
 
     // Shape (name: string, url: URL, is_hidden: boolean, slot: positive int) is enforced by the schema.
     expect(new Set(abilities.map(({ slot }) => slot)).size, 'slots are unique').toBe(
@@ -57,15 +59,18 @@ test.describe('PokeAPI · Pikachu', { tag: '@api' }, () => {
       test.info().annotations.push({ type: 'holders', description: `${name}: ${count} Pokémon` });
     }
 
-    const [mostShared, leastShared] = holders.toSorted((a, b) => b.count - a.count);
-    expect(mostShared?.count).toBeGreaterThan(leastShared?.count ?? Infinity);
+    const counts = holders.map(({ count }) => count);
+    expect(counts).toHaveLength(2);
+    const [first, second] = counts;
+    expect(first, 'the two abilities have different numbers of holders').not.toBe(second);
   });
 
   test('knows more than 100 moves', async ({ pokeApi }) => {
     const { moves } = await pokeApi.getPokemon('pikachu');
-    test.info().annotations.push({ type: 'moves', description: String(moves.length) });
+    const distinctMoves = new Set(moves.map(({ move }) => move.name));
+    test.info().annotations.push({ type: 'moves', description: String(distinctMoves.size) });
 
-    expect(new Set(moves.map(({ move }) => move.name)).size).toBeGreaterThan(100);
+    expect(distinctMoves.size).toBeGreaterThan(100);
   });
 
   test('shares more than 10 moves with Electabuzz', async ({ pokeApi }) => {
